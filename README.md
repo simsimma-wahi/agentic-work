@@ -38,6 +38,17 @@ This project uses `.cursorrules` to guide AI-assisted development. The rules ens
 - Optimal crew orchestration
 - Error handling and stability
 
+## For colleagues: clone and run
+
+```bash
+git clone <repository-url> agentic-work
+cd agentic-work
+pip install -r requirements.txt
+cp env.example .env
+# Edit .env and add your OPENAI_API_KEY (or other provider key)
+python examples/simple_crew_example.py
+```
+
 ## Resources
 
 - [CrewAI Documentation](https://docs.crewai.com)
