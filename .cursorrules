@@ -1,0 +1,164 @@
+# CrewAI Agentic Work - Cursor Rules
+
+## Project Context
+This project uses CrewAI to build multi-agent systems for agentic work. CrewAI enables orchestration of specialized AI agents that collaborate to complete complex tasks.
+
+## Core Principles
+
+### 1. Agent Design
+- **Specialization over Generalization**: Create focused agents with specific roles (e.g., "Technical Research Analyst" not "Researcher")
+- **Clear Role Definitions**: Each agent must have:
+  - Specific `role`: Domain-specific title (e.g., "Senior Data Analyst", "Content Strategy Specialist")
+  - Clear `goal`: What the agent aims to accomplish
+  - Detailed `backstory`: Context about expertise, style, and approach (acts as system prompt)
+- **Appropriate Expertise**: Use `expertise_level` judiciously:
+  - `novice`: Simple, routine tasks
+  - `intermediate`: Standard professional work (default)
+  - `expert`: Complex, high-stakes tasks only
+
+### 2. Task Design (80/20 Rule)
+- **80% effort on tasks, 20% on agents**: Well-designed tasks are critical
+- **Single Purpose**: Each task should have one clear objective
+- **Clear Inputs/Outputs**: Explicitly define what the task receives and produces
+- **Descriptive Instructions**: Provide detailed, example-rich task descriptions
+- **Constraints**: Include boundaries, formats, and quality criteria
+
+### 3. Crew Orchestration
+- **Start Simple**: Begin with `sequential` process, move to `hierarchical` only when needed
+- **Process Types**:
+  - `sequential`: Linear pipeline (A → B → C)
+  - `hierarchical`: Manager coordinates sub-agents
+  - `consensual`: Agents collaborate/discuss
+- **Task Dependencies**: Use `context` parameter to pass outputs between tasks
+- **Async When Possible**: Use async execution for independent parallel tasks
+
+### 4. Tools & Capabilities
+- **Relevant Tools Only**: Assign tools that match agent's role (don't give writer search tools if not needed)
+- **Tool Integration**: Use CrewAI's tool decorators or LangChain tools
+- **Memory**: Enable `memory=True` for agents that need context retention
+- **Context Window Management**: Use `respect_context_window=True` to prevent overflow
+
+### 5. Code Structure
+```python
+# Preferred structure:
+# agents/
+#   - researcher.py
+#   - writer.py
+#   - editor.py
+# tasks/
+#   - research_task.py
+#   - writing_task.py
+# crews/
+#   - content_crew.py
+# tools/
+#   - custom_tools.py
+# config/
+#   - llm_config.py
+```
+
+### 6. Error Handling & Stability
+- **Retry Logic**: Use `max_retry_limit` for transient failures
+- **Timeout Management**: Set appropriate timeouts
+- **Deadlock Prevention**: Avoid circular dependencies between agents
+- **Validation**: Validate task outputs before passing to next agent
+- **Logging**: Log agent decisions and tool usage for debugging
+
+### 7. LLM Configuration
+- **Model Selection**: Choose models appropriate for task complexity
+- **Temperature**: Lower (0.1-0.3) for structured tasks, higher (0.7-0.9) for creative
+- **Token Management**: Monitor usage, use streaming for long outputs
+- **Provider Setup**: Support multiple providers (OpenAI, Anthropic, local models)
+
+### 8. Patterns to Implement
+- **ReAct Pattern**: Reasoning → Action → Observation loops
+- **Reflection Pattern**: Self-review and error correction
+- **Plan-then-Execute**: Separate planning and execution agents
+- **Multi-agent Collaboration**: Specialized agents coordinate on complex workflows
+
+## Code Style Guidelines
+
+### Agent Creation
+```python
+from crewai import Agent
+
+agent = Agent(
+    role="Specific Role Title",
+    goal="Clear, measurable goal",
+    backstory="Detailed context about expertise and approach",
+    verbose=True,
+    allow_delegation=False,  # Set based on crew structure
+    tools=[relevant_tools],  # Only assign necessary tools
+    memory=True,  # Enable if context needed
+    max_iter=3,  # Prevent infinite loops
+    max_retry_limit=2
+)
+```
+
+### Task Creation
+```python
+from crewai import Task
+
+task = Task(
+    description="Detailed, example-rich description with clear instructions",
+    agent=assigned_agent,
+    expected_output="Format: [specific format]. Content: [what should be included]",
+    context=[previous_tasks],  # For dependencies
+    output_file="path/to/output.json"  # If needed
+)
+```
+
+### Crew Creation
+```python
+from crewai import Crew, Process
+
+crew = Crew(
+    agents=[agent1, agent2, agent3],
+    tasks=[task1, task2, task3],
+    process=Process.sequential,  # or Process.hierarchical
+    verbose=True,
+    memory=True,  # Enable crew-level memory
+    max_rpm=10  # Rate limiting
+)
+```
+
+## Best Practices When Coding
+
+1. **Always define clear roles**: Vague roles lead to poor performance
+2. **Test tasks independently**: Verify each task works before combining
+3. **Use type hints**: Improve code clarity and IDE support
+4. **Environment variables**: Store API keys and config in `.env`
+5. **Modular design**: Separate agents, tasks, and crews into modules
+6. **Documentation**: Add docstrings explaining agent purpose and task flow
+7. **Version control**: Track agent and task definitions as code evolves
+8. **Iterative refinement**: Start simple, add complexity gradually
+
+## Common Pitfalls to Avoid
+
+- ❌ Too many agents (3-5 is usually optimal)
+- ❌ Vague task descriptions
+- ❌ Assigning unnecessary tools
+- ❌ Ignoring context window limits
+- ❌ Circular dependencies between agents
+- ❌ Missing error handling
+- ❌ Overusing "expert" level agents
+- ❌ Combining unrelated tasks
+
+## When AI Assistant Should Help
+
+- Suggest agent role/goal/backstory improvements
+- Refine task descriptions for clarity
+- Identify missing tools or capabilities
+- Optimize crew process type selection
+- Debug agent coordination issues
+- Improve error handling and retry logic
+- Suggest patterns (ReAct, Reflection, etc.) for specific use cases
+- Review code for CrewAI best practices
+
+## Testing & Debugging
+
+- Test agents individually before crew integration
+- Use verbose mode during development
+- Log intermediate outputs for debugging
+- Validate task outputs match expected format
+- Monitor token usage and costs
+- Test error scenarios and edge cases
